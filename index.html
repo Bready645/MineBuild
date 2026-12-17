@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="MineBuild — a browser-based voxel sandbox. Explore a generated world, mine blocks, and build something of your own.">
+  <title>MineBuild — Voxel Sandbox</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game-root">
+    <div id="world" aria-label="3D voxel world"></div>
+
+    <section id="hud" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-card world-info">
+          <div class="brand"><span class="brand-mark"></span><span>MINEBUILD</span></div>
+          <div id="seed-text" class="muted">World seed —</div>
+          <div id="position-text" class="muted">X 0 · Y 0 · Z 0</div>
+        </div>
+        <div class="hud-card save-info">
+          <span class="save-dot"></span>
+          <span id="save-status">WORLD SAVED</span>
+        </div>
+      </div>
+
+      <div id="crosshair" aria-hidden="true"><span></span><i></i></div>
+      <div id="target-label" class="target-label">CREATIVE MODE</div>
+
+      <div class="hud-bottom">
+        <div class="mode-label">MINEBUILD <span>·</span> CREATIVE</div>
+        <div id="hotbar" class="hotbar" aria-label="Block hotbar"></div>
+        <div class="bottom-hint">1–6 SELECT <span>·</span> WHEEL TO SCROLL</div>
+      </div>
+    </section>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <section id="start-screen" class="screen visible">
+      <div class="screen-panel">
+        <div class="eyebrow"><span class="eyebrow-line"></span> VOXEL SANDBOX · MILESTONE 01</div>
+        <h1>MINE<span>BUILD</span></h1>
+        <p class="screen-description">A world of blocks. A blank canvas. Start building.</p>
+
+        <div class="feature-row">
+          <div class="feature"><span class="feature-icon">▦</span><span>GENERATED WORLD</span></div>
+          <div class="feature"><span class="feature-icon">⌖</span><span>FIRST-PERSON</span></div>
+          <div class="feature"><span class="feature-icon">◆</span><span>AUTO-SAVE</span></div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-item"><kbd>W A S D</kbd><span>MOVE</span></div>
+          <div class="control-item"><kbd>MOUSE</kbd><span>LOOK</span></div>
+          <div class="control-item"><kbd>SPACE</kbd><span>JUMP</span></div>
+          <div class="control-item"><kbd>SHIFT</kbd><span>SPRINT</span></div>
+          <div class="control-item"><kbd>LEFT CLICK</kbd><span>MINE</span></div>
+          <div class="control-item"><kbd>RIGHT CLICK</kbd><span>PLACE</span></div>
+        </div>
+
+        <div class="screen-actions">
+          <button id="start-button" class="primary-button" type="button">START EXPLORING <span>→</span></button>
+          <button id="new-world-button" class="secondary-button" type="button">GENERATE NEW WORLD</button>
+        </div>
+        <div id="screen-note" class="screen-note">Press ESC at any time to pause and release the mouse.</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
