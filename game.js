@@ -8,28 +8,43 @@ const BLOCK = Object.freeze({
   STONE: 3,
   WOOD: 4,
   LEAVES: 5,
-  SAND: 6
+  SAND: 6,
+  COBBLESTONE: 7,
+  PLANKS: 8,
+  BRICKS: 9,
+  COAL_ORE: 10,
+  IRON_ORE: 11,
+  BEDROCK: 12
 });
 
 const BLOCK_INFO = {
-  1: { name: "Grass", color: "#5d9d43", palette: ["#4f9140", "#5fa549", "#6caf50", "#47843a"] },
-  2: { name: "Dirt", color: "#95613b", palette: ["#80502f", "#95613b", "#a66f45", "#895736"] },
-  3: { name: "Stone", color: "#858d91", palette: ["#747d82", "#8b9498", "#9aa1a3", "#687176"] },
-  4: { name: "Wood", color: "#a87543", palette: ["#80502e", "#a87543", "#bd8a54", "#946038"] },
-  5: { name: "Leaves", color: "#438b43", palette: ["#34763b", "#438b43", "#559b4b", "#2e6836"] },
-  6: { name: "Sand", color: "#d5c18a", palette: ["#c7b47d", "#d5c18a", "#e0cf9c", "#bba873"] }
+  1: { name: "Grass Block", color: "#65a849", palette: ["#4e913e", "#5fa448", "#70b452", "#47853a"] },
+  2: { name: "Dirt", color: "#94603d", palette: ["#794b30", "#95613e", "#a36d47", "#885535"] },
+  3: { name: "Stone", color: "#858b8c", palette: ["#71797c", "#8a9293", "#979c9d", "#697174"] },
+  4: { name: "Wood Log", color: "#a87543", palette: ["#80502e", "#a87543", "#bd8a54", "#946038"] },
+  5: { name: "Leaves", color: "#4a9145", palette: ["#34763b", "#438b43", "#559b4b", "#2e6836"] },
+  6: { name: "Sand", color: "#d8c48c", palette: ["#c7b47d", "#d5c18a", "#e0cf9c", "#bba873"] },
+  7: { name: "Cobblestone", color: "#858b8d", palette: ["#747b7d", "#8c9293", "#a0a3a1", "#686f71"] },
+  8: { name: "Wood Planks", color: "#b48655", palette: ["#98663e", "#b48655", "#c39865", "#865632"] },
+  9: { name: "Bricks", color: "#a95f49", palette: ["#914b3b", "#ad624e", "#bd715a", "#7c4034"] },
+  10: { name: "Coal Ore", color: "#62696b", palette: ["#4f5659", "#62696b", "#777e80"] },
+  11: { name: "Iron Ore", color: "#88847c", palette: ["#77736d", "#918b80", "#a59b8c"] },
+  12: { name: "Bedrock", color: "#454748", palette: ["#292c2e", "#414446", "#55595a", "#202325"] }
 };
 
-const HOTBAR_BLOCKS = [BLOCK.GRASS, BLOCK.DIRT, BLOCK.STONE, BLOCK.WOOD, BLOCK.LEAVES, BLOCK.SAND];
+const HOTBAR_BLOCKS = [
+  BLOCK.GRASS, BLOCK.DIRT, BLOCK.STONE, BLOCK.COBBLESTONE, BLOCK.WOOD,
+  BLOCK.PLANKS, BLOCK.LEAVES, BLOCK.SAND, BLOCK.BRICKS
+];
 const STORAGE_KEY = "minebuild-world-v1";
-const WORLD_RADIUS = 24;
+const WORLD_RADIUS = 32;
 const PLAYER_HEIGHT = 1.8;
 const PLAYER_RADIUS = 0.29;
 const EYE_HEIGHT = 1.62;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8bc5e9);
-scene.fog = new THREE.Fog(0x8bc5e9, 38, 77);
+scene.background = new THREE.Color(0x83bee8);
+scene.fog = new THREE.Fog(0x83bee8, 62, 105);
 
 const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.1, 150);
 camera.rotation.order = "YXZ";
@@ -38,8 +53,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "hi
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMapping = THREE.NoToneMapping;
 $("world").appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xe8f6ff, 0x66704d, 1.65));
@@ -73,6 +87,9 @@ const player = {
 };
 
 let instanceMeshes = [];
+let firstPersonRig = null;
+let heldBlockMesh = null;
+let heldBobTime = 0;
 const highlight = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.015, 1.015, 1.015)),
   new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: true })
@@ -137,35 +154,91 @@ function terrainHeight(x, z, seed) {
 }
 
 function makePixelTexture(type, face) {
+  // MineBuild uses its own small, original pixel-art tiles rather than copied game assets.
   const canvas = document.createElement("canvas");
   canvas.width = 16;
   canvas.height = 16;
-  const ctx = canvas.getContext("2d");
-  const info = BLOCK_INFO[type];
-  const palette = info.palette;
+  const ctx = canvas.getContext("2d", { alpha: true });
+  const palette = BLOCK_INFO[type].palette;
 
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 16; x++) {
-      let colors = palette;
-      if (type === BLOCK.GRASS && face === "side" && y < 3) {
-        colors = ["#4b913e", "#5da84a", "#6cb451", "#438239"];
+      const noise = hash01(x + type * 17, y + 31, type * 113);
+      const pick = Math.min(palette.length - 1, Math.floor(noise * palette.length));
+      let color = palette[pick];
+      let alpha = 1;
+
+      if (type === BLOCK.GRASS) {
+        if (face === "top") {
+          color = ["#559944", "#62a94b", "#6db552", "#4b8d3e"][Math.floor(noise * 4)];
+        } else if (face === "bottom") {
+          color = BLOCK_INFO[BLOCK.DIRT].palette[pick % 4];
+        } else if (y < 3 || (y === 3 && noise > 0.43)) {
+          color = ["#559a43", "#65ad4c", "#47863b", "#73b657"][Math.floor(noise * 4)];
+        } else {
+          color = BLOCK_INFO[BLOCK.DIRT].palette[pick % 4];
+        }
+      } else if (type === BLOCK.DIRT) {
+        color = palette[Math.floor(noise * palette.length)];
+        if (noise > 0.91) color = "#70472f";
+      } else if (type === BLOCK.STONE || type === BLOCK.COAL_ORE || type === BLOCK.IRON_ORE) {
+        color = BLOCK_INFO[BLOCK.STONE].palette[pick % 4];
+        if (type !== BLOCK.STONE) {
+          const patch = hash01(Math.floor(x / 2) + type * 7, Math.floor(y / 2) + 19, type * 211);
+          if (patch > (type === BLOCK.COAL_ORE ? 0.79 : 0.83)) {
+            color = type === BLOCK.COAL_ORE
+              ? ["#25292b", "#363b3d", "#45494a"][Math.floor(noise * 3)]
+              : ["#b17b55", "#c18c62", "#8f654e"][Math.floor(noise * 3)];
+          }
+        }
+      } else if (type === BLOCK.COBBLESTONE) {
+        const seam = (x % 6 === 0) || (y % 6 === 0);
+        color = seam ? "#555d60" : palette[Math.floor(noise * palette.length)];
+        if (!seam && noise > 0.94) color = "#656d70";
+      } else if (type === BLOCK.WOOD) {
+        if (face === "top" || face === "bottom") {
+          const dx = Math.abs(x - 7.5);
+          const dy = Math.abs(y - 7.5);
+          const ring = Math.floor(Math.max(dx, dy));
+          color = ring % 3 === 0 ? "#80502e" : (ring % 3 === 1 ? "#bd8a54" : "#a87543");
+          if (dx < 1.5 && dy < 1.5) color = "#d0a16a";
+        } else {
+          const stripe = x % 5;
+          color = stripe === 0 ? "#704629" : (stripe === 1 ? "#bb8953" : palette[Math.floor(noise * palette.length)]);
+        }
+      } else if (type === BLOCK.PLANKS) {
+        const seam = y % 4 === 0;
+        const joint = ((Math.floor(y / 4) % 2 === 0 ? x : x + 4) % 8) === 0;
+        color = seam || joint ? "#795032" : palette[Math.floor(noise * palette.length)];
+        if (!seam && !joint && noise > 0.92) color = "#d1a36c";
+      } else if (type === BLOCK.LEAVES) {
+        if (noise < 0.13) alpha = 0;
+        color = palette[Math.floor(noise * palette.length)];
+        if (noise > 0.88) color = "#2c6a35";
+      } else if (type === BLOCK.SAND) {
+        color = palette[Math.floor(noise * palette.length)];
+        if (noise > 0.96) color = "#aa976b";
+      } else if (type === BLOCK.BRICKS) {
+        const row = Math.floor(y / 4);
+        const mortar = y % 4 === 0 || ((x + (row % 2) * 4) % 8 === 0);
+        color = mortar ? "#6e5145" : palette[Math.floor(noise * palette.length)];
+      } else if (type === BLOCK.BEDROCK) {
+        color = palette[Math.floor(noise * palette.length)];
+        if (noise > 0.8) color = "#1e2224";
       }
-      if (type === BLOCK.WOOD && face === "top") {
-        const dx = x - 7.5;
-        const dy = y - 7.5;
-        const ring = Math.floor(Math.sqrt(dx * dx + dy * dy)) % 3;
-        colors = ring === 0 ? ["#d0a16a", "#bd8a54"] : (ring === 1 ? ["#936039", "#a87543"] : ["#80502e", "#946038"]);
-      }
-      const pick = Math.floor(hash01(x + type * 9, y + (face === "top" ? 51 : 13), type * 71) * colors.length);
-      ctx.fillStyle = colors[pick];
+
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha;
       ctx.fillRect(x, y, 1, 1);
     }
   }
+  ctx.globalAlpha = 1;
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = false;
   return texture;
 }
 
@@ -174,13 +247,74 @@ function createBlockMaterials() {
     const type = Number(rawType);
     const sideTexture = makePixelTexture(type, "side");
     const topTexture = makePixelTexture(type, "top");
-    const bottomTexture = type === BLOCK.GRASS ? makePixelTexture(BLOCK.DIRT, "side") : topTexture;
-    const side = new THREE.MeshLambertMaterial({ map: sideTexture });
-    const top = new THREE.MeshLambertMaterial({ map: topTexture });
-    const bottom = new THREE.MeshLambertMaterial({ map: bottomTexture });
+    const bottomTexture = type === BLOCK.GRASS
+      ? makePixelTexture(BLOCK.DIRT, "side")
+      : (type === BLOCK.WOOD ? makePixelTexture(type, "bottom") : topTexture);
+
+    const side = new THREE.MeshLambertMaterial({
+      map: sideTexture,
+      alphaTest: type === BLOCK.LEAVES ? 0.35 : 0
+    });
+    const top = new THREE.MeshLambertMaterial({
+      map: topTexture,
+      alphaTest: type === BLOCK.LEAVES ? 0.35 : 0
+    });
+    const bottom = new THREE.MeshLambertMaterial({
+      map: bottomTexture,
+      alphaTest: type === BLOCK.LEAVES ? 0.35 : 0
+    });
+
     if (type === BLOCK.GRASS) blockMaterials[type] = [side, side, top, bottom, side, side];
-    else if (type === BLOCK.WOOD) blockMaterials[type] = [side, side, top, top, side, side];
-    else blockMaterials[type] = [side, side, side, side, side, side];
+    else if (type === BLOCK.WOOD) blockMaterials[type] = [side, side, top, bottom, side, side];
+    else blockMaterials[type] = [side, side, top, bottom, side, side];
+  }
+}
+
+function buildFirstPersonRig() {
+  scene.add(camera);
+  firstPersonRig = new THREE.Group();
+  firstPersonRig.visible = false;
+  camera.add(firstPersonRig);
+
+  const sleeve = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.29, 0.23),
+    new THREE.MeshLambertMaterial({ color: 0x72543b })
+  );
+  sleeve.position.set(0.43, -0.58, -0.57);
+  firstPersonRig.add(sleeve);
+
+  const hand = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.19, 0.19),
+    new THREE.MeshLambertMaterial({ color: 0xc58d68 })
+  );
+  hand.position.set(0.36, -0.39, -0.69);
+  firstPersonRig.add(hand);
+
+  heldBlockMesh = new THREE.Mesh(blockGeometry, blockMaterials[HOTBAR_BLOCKS[selectedSlot]]);
+  heldBlockMesh.scale.setScalar(0.23);
+  heldBlockMesh.position.set(0.27, -0.25, -0.77);
+  firstPersonRig.add(heldBlockMesh);
+}
+
+function buildVoxelClouds() {
+  const cloudMaterial = new THREE.MeshLambertMaterial({ color: 0xf4f8f5 });
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const cloudGroups = [
+    { x: -30, z: -22, y: 27, cells: [[0,0],[1,0],[2,0],[3,0],[1,1],[2,1],[3,1],[4,1]] },
+    { x: 12, z: -35, y: 29, cells: [[0,0],[1,0],[2,0],[3,0],[2,1],[3,1],[4,1]] },
+    { x: 32, z: 4, y: 28, cells: [[0,0],[1,0],[2,0],[3,0],[1,1],[2,1],[3,1]] },
+    { x: -18, z: 35, y: 30, cells: [[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[3,1]] },
+    { x: 3, z: 27, y: 26, cells: [[0,0],[1,0],[2,0],[3,0],[1,1],[2,1]] }
+  ];
+  const matrix = new THREE.Matrix4();
+  for (const cloud of cloudGroups) {
+    const mesh = new THREE.InstancedMesh(cube, cloudMaterial, cloud.cells.length);
+    cloud.cells.forEach((cell, index) => {
+      matrix.makeTranslation(cloud.x + cell[0] * 1.8, cloud.y + (cell[1] ? 0.55 : 0), cloud.z);
+      mesh.setMatrixAt(index, matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
   }
 }
 
@@ -199,8 +333,14 @@ function generateWorld(seed, saveData) {
 
       for (let y = 0; y <= height; y++) {
         let type = BLOCK.STONE;
-        if (y === height) type = topType;
+        if (y === 0) type = BLOCK.BEDROCK;
+        else if (y === height) type = topType;
         else if (y >= height - 3) type = soilType;
+        else {
+          const oreRoll = hash01(x + y * 37, z - y * 19, seed + 1703);
+          if (y < height - 3 && oreRoll > 0.993) type = BLOCK.IRON_ORE;
+          else if (y < height - 3 && oreRoll > 0.974) type = BLOCK.COAL_ORE;
+        }
         world.set(key3(x, y, z), type);
       }
     }
@@ -468,7 +608,8 @@ function mineBlock() {
   if (!targetBlock) return;
   const hit = targetBlock.hit;
   const cellKey = key3(hit.x, hit.y, hit.z);
-  if (!world.has(cellKey)) return;
+  const minedType = world.get(cellKey);
+  if (!minedType || minedType === BLOCK.BEDROCK) return;
 
   world.delete(cellKey);
   if (placedBlocks.has(cellKey)) placedBlocks.delete(cellKey);
@@ -476,21 +617,18 @@ function mineBlock() {
 
   rebuildWorldMeshes();
   saveWorld();
-  showToast("Mined " + BLOCK_INFO[worldTypeForKey(cellKey)].name);
+  showToast("Mined " + BLOCK_INFO[minedType].name);
 }
-
-function worldTypeForKey(cellKey) {
-  // The last mined type is captured before the world map is changed.
-  return lastMinedType || BLOCK.STONE;
-}
-let lastMinedType = BLOCK.STONE;
 
 function mineTarget() {
   if (!targetBlock) return;
   const cellKey = key3(targetBlock.hit.x, targetBlock.hit.y, targetBlock.hit.z);
   const type = world.get(cellKey);
   if (!type) return;
-  lastMinedType = type;
+  if (type === BLOCK.BEDROCK) {
+    showToast("Bedrock is unbreakable");
+    return;
+  }
   mineBlock();
 }
 
@@ -530,6 +668,10 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 1150);
 }
 
+function updateHeldBlock() {
+  if (heldBlockMesh) heldBlockMesh.material = blockMaterials[HOTBAR_BLOCKS[selectedSlot]];
+}
+
 function selectSlot(index) {
   selectedSlot = (index + HOTBAR_BLOCKS.length) % HOTBAR_BLOCKS.length;
   const slots = $("hotbar").querySelectorAll(".hotbar-slot");
@@ -537,6 +679,7 @@ function selectSlot(index) {
     slot.classList.toggle("selected", slotIndex === selectedSlot);
     slot.setAttribute("aria-pressed", slotIndex === selectedSlot ? "true" : "false");
   });
+  updateHeldBlock();
 }
 
 function buildHotbar() {
@@ -550,7 +693,8 @@ function buildHotbar() {
     button.setAttribute("aria-label", "Select " + BLOCK_INFO[type].name);
     button.innerHTML =
       '<span class="slot-number">' + (index + 1) + '</span>' +
-      '<span class="block-swatch" style="background:' + BLOCK_INFO[type].color + '"></span>' +
+      '<span class="block-swatch" style="background-color:' + BLOCK_INFO[type].color + '"></span>' +
+      '<span class="slot-count">∞</span>' +
       '<span class="slot-name">' + BLOCK_INFO[type].name.toUpperCase() + '</span>';
     button.addEventListener("click", () => selectSlot(index));
     hotbar.appendChild(button);
@@ -602,6 +746,8 @@ function updatePositionLabel() {
 }
 
 createBlockMaterials();
+buildFirstPersonRig();
+buildVoxelClouds();
 const loadedSave = readSave();
 worldSeed = loadedSave && Number.isFinite(loadedSave.seed) ? loadedSave.seed : makeSeed();
 generateWorld(worldSeed, loadedSave);
@@ -614,8 +760,10 @@ document.addEventListener("pointerlockchange", () => {
   isLocked = document.pointerLockElement === renderer.domElement;
   if (isLocked) {
     hideScreen();
+    if (firstPersonRig) firstPersonRig.visible = true;
     keys.clear();
   } else if (hasStarted) {
+    if (firstPersonRig) firstPersonRig.visible = false;
     keys.clear();
     showScreen("GAME <span>PAUSED</span>", "Your world is saved automatically. Jump back in whenever you're ready.", "RESUME GAME", "Press ESC to release the mouse. Your block edits are saved in this browser.");
   }
@@ -687,7 +835,14 @@ renderer.setAnimationLoop((time) => {
   const delta = Math.min((time - previousTime) / 1000, 0.05);
   previousTime = time;
 
-  if (isLocked) updatePlayer(delta);
+  if (isLocked) {
+    updatePlayer(delta);
+    heldBobTime += delta * (keys.has("KeyW") || keys.has("KeyA") || keys.has("KeyS") || keys.has("KeyD") ? 10 : 2);
+    if (firstPersonRig) {
+      firstPersonRig.position.y = Math.sin(heldBobTime) * 0.012;
+      firstPersonRig.rotation.z = Math.sin(heldBobTime * 0.5) * 0.012;
+    }
+  }
   updateCamera();
   updateTarget();
 
