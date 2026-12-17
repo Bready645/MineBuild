@@ -2,14 +2,6 @@
 
 A browser-based, Minecraft-inspired voxel sandbox prototype. MineBuild is an original project built from scratch with Three.js.
 
-## Play
-
-After enabling GitHub Pages, open:
-
-https://bready645.github.io/MineBuild/
-
-The game loads Three.js 0.187.0 from jsDelivr, so the first load requires an internet connection.
-
 ## First milestone
 
 - Procedurally generated block terrain with trees.
