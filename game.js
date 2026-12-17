@@ -979,7 +979,7 @@ document.addEventListener("keydown", (event) => {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
 
   if (!isLocked) {
-    if (event.code === "Escape" && $("start-screen").dataset.page !== "main") showMenuPage("main");
+    if (event.code === "Escape" && $("start-screen").dataset.page !== "main") showMenuPage(menuReturnPage);
     return;
   }
 
