@@ -24,7 +24,9 @@ The game loads Three.js 0.187.0 from jsDelivr, so the first load requires an int
 - WASD movement, jumping, and sprinting.
 - Mine blocks with the left mouse button.
 - Place the selected block with the right mouse button.
-- Six selectable block types in the hotbar.
+- Nine hotbar blocks with original pixel-art textures.
+- Coal and iron ore deposits underground, plus unbreakable bedrock.
+- Blocky voxel clouds and a simple first-person arm holding the selected block.
 - World edits and the world seed saved in this browser.
 - Generate a fresh world from the pause screen.
 
@@ -38,7 +40,7 @@ The game loads Three.js 0.187.0 from jsDelivr, so the first load requires an int
 | Shift | Sprint |
 | Left mouse | Mine the targeted block |
 | Right mouse | Place the selected block |
-| 1–6 / mouse wheel | Select a hotbar block |
+| 1–9 / mouse wheel | Select a hotbar block |
 | R | Return to the spawn point |
 | Esc | Pause / release the mouse |
 
@@ -49,3 +51,8 @@ MineBuild automatically saves the world seed and block edits in your browser's l
 ## Project notes
 
 This is an early creative-mode prototype. Blocks are unlimited. Crafting, survival, inventory limits, chunk streaming, multiplayer, and mobile controls are not part of this first milestone yet.
+
+
+## Visual direction
+
+MineBuild uses original, generated 16×16 pixel-art textures and a blocky sandbox presentation. It does not bundle Minecraft's proprietary textures, sounds, models, or code.
