@@ -90,12 +90,164 @@ let instanceMeshes = [];
 let firstPersonRig = null;
 let heldBlockMesh = null;
 let heldBobTime = 0;
+let returningToMain = false;
+let rebindingAction = null;
+let playerFlying = false;
+let sessionWorldStarted = false;
+const DEFAULT_CONTROLS = {
+  forward:"KeyW", back:"KeyS", left:"KeyA", right:"KeyD",
+  jump:"Space", sprint:"ShiftLeft", descend:"ControlLeft",
+  fly:"KeyF", inventory:"KeyE", save:"KeyP", respawn:"KeyR"
+};
+let controls = loadControls();
+let gameSettings = loadSettings();
+let profileStats = loadProfileStats();
 const highlight = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.015, 1.015, 1.015)),
   new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: true })
 );
 highlight.visible = false;
 scene.add(highlight);
+
+function loadControls() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("minebuild-controls-v1") || "null");
+    return saved && typeof saved === "object" ? { ...DEFAULT_CONTROLS, ...saved } : { ...DEFAULT_CONTROLS };
+  } catch { return { ...DEFAULT_CONTROLS }; }
+}
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("minebuild-settings-v1") || "null");
+    return { fov:76, sensitivity:100, distance:105, volume:70, ...(saved || {}) };
+  } catch { return { fov:76, sensitivity:100, distance:105, volume:70 }; }
+}
+function loadProfileStats() {
+  try {
+    return { mined:0, placed:0, worlds:1, ...(JSON.parse(localStorage.getItem("minebuild-profile-v1") || "null") || {}) };
+  } catch { return { mined:0, placed:0, worlds:1 }; }
+}
+function saveProfileStats() {
+  try { localStorage.setItem("minebuild-profile-v1", JSON.stringify(profileStats)); } catch {}
+}
+function keyLabel(code) {
+  const labels = { Space:"SPACE", ShiftLeft:"SHIFT", ShiftRight:"SHIFT", ControlLeft:"CTRL", ControlRight:"CTRL", AltLeft:"ALT", Tab:"TAB" };
+  if (labels[code]) return labels[code];
+  if (code.startsWith("Key")) return code.slice(3);
+  if (code.startsWith("Digit")) return code.slice(5);
+  return code.replace("Arrow", "↑");
+}
+function persistControls() {
+  localStorage.setItem("minebuild-controls-v1", JSON.stringify(controls));
+  renderControlButtons();
+}
+function renderControlButtons() {
+  document.querySelectorAll("[data-bind]").forEach(button => {
+    const action = button.dataset.bind;
+    const key = button.querySelector("kbd");
+    if (key) key.textContent = rebindingAction === action ? "PRESS KEY…" : keyLabel(controls[action]);
+    button.classList.toggle("listening", rebindingAction === action);
+  });
+}
+function renderProfileStats() {
+  const set = (id, value) => { const el = $(id); if (el) el.textContent = value; };
+  set("stat-mined", profileStats.mined + " blocks mined");
+  set("stat-placed", profileStats.placed + " blocks placed");
+  set("stat-worlds", profileStats.worlds + (profileStats.worlds === 1 ? " world created" : " worlds created"));
+  set("stat-architect", profileStats.placed >= 100 ? "Unlocked!" : Math.max(0, 100 - profileStats.placed) + " blocks to go");
+}
+function persistSettings() {
+  localStorage.setItem("minebuild-settings-v1", JSON.stringify(gameSettings));
+  camera.fov = Number(gameSettings.fov);
+  camera.updateProjectionMatrix();
+  scene.fog.far = Number(gameSettings.distance);
+  $("fov-value").textContent = gameSettings.fov + "°";
+  $("sensitivity-value").textContent = gameSettings.sensitivity + "%";
+  $("distance-value").textContent = gameSettings.distance;
+  $("volume-value").textContent = gameSettings.volume + "%";
+  $("setting-fov").value = gameSettings.fov;
+  $("setting-sensitivity").value = gameSettings.sensitivity;
+  $("setting-distance").value = gameSettings.distance;
+  $("setting-volume").value = gameSettings.volume;
+}
+function showMenuPage(page) {
+  const screen = $("start-screen");
+  screen.classList.add("visible");
+  screen.dataset.page = page;
+  document.querySelectorAll(".menu-page").forEach(panel => panel.classList.toggle("visible", panel.id === "page-" + page));
+  document.querySelectorAll("[data-open-page]").forEach(button => button.classList.toggle("active", button.dataset.openPage === page));
+  renderControlButtons();
+  renderProfileStats();
+  persistSettings();
+  const seed = $("menu-seed");
+  if (seed) seed.textContent = "World seed " + worldSeed;
+  const rightSeed = $("right-seed");
+  if (rightSeed) rightSeed.textContent = "SEED " + worldSeed;
+}
+function hideScreen() {
+  $("start-screen").classList.remove("visible");
+  $("start-screen").dataset.page = "";
+  rebindingAction = null;
+  renderControlButtons();
+}
+function startGame() {
+  hasStarted = true;
+  sessionWorldStarted = true;
+  if (renderer.domElement.requestPointerLock) {
+    renderer.domElement.requestPointerLock();
+  } else {
+    showToast("Pointer lock is unavailable in this browser. Try another browser.");
+  }
+}
+function returnToMainMenu() {
+  saveWorld();
+  hasStarted = false;
+  returningToMain = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  else {
+    returningToMain = false;
+    showMenuPage("main");
+  }
+}
+function createNewWorld() {
+  const confirmed = window.confirm("Create a new world? This replaces the current local world save.");
+  if (!confirmed) return;
+  worldSeed = makeSeed();
+  removedBlocks = new Set();
+  placedBlocks = new Map();
+  profileStats.worlds += 1;
+  saveProfileStats();
+  generateWorld(worldSeed, null);
+  saveWorld();
+  showToast("New world created");
+  startGame();
+}
+function handleBindClick(event) {
+  const button = event.target.closest("[data-bind]");
+  if (!button) return;
+  rebindingAction = button.dataset.bind;
+  $("bind-status").textContent = "Press a key for " + button.querySelector("span").textContent + ". Escape cancels.";
+  renderControlButtons();
+}
+function applyRebind(event) {
+  if (!rebindingAction) return false;
+  if (event.code === "Escape") {
+    rebindingAction = null;
+    $("bind-status").textContent = "Key change cancelled.";
+  } else if (event.code === "Tab" || event.code === "Backspace") {
+    $("bind-status").textContent = "That key cannot be used here. Choose another.";
+    return true;
+  } else {
+    controls[rebindingAction] = event.code;
+    rebindingAction = null;
+    persistControls();
+    $("bind-status").textContent = "Control saved in this browser.";
+  }
+  renderControlButtons();
+  return true;
+}
+function actionDown(action) {
+  return keys.has(controls[action]);
+}
 
 function readSave() {
   try {
@@ -496,15 +648,15 @@ function updateCamera() {
 }
 
 function updatePlayer(delta) {
-  const forwardInput = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
-  const sideInput = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+  const forwardInput = (actionDown("forward") ? 1 : 0) - (actionDown("back") ? 1 : 0);
+  const sideInput = (actionDown("right") ? 1 : 0) - (actionDown("left") ? 1 : 0);
   const inputLength = Math.hypot(forwardInput, sideInput);
   if (inputLength > 0) {
     const forwardX = -Math.sin(player.yaw);
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const speed = (keys.has("ShiftLeft") || keys.has("ShiftRight")) ? 7.1 : 4.7;
+    const speed = actionDown("sprint") || keys.has("ShiftRight") ? 7.1 : 4.7;
     const dx = ((forwardX * forwardInput) + (rightX * sideInput)) / inputLength * speed * delta;
     const dz = ((forwardZ * forwardInput) + (rightZ * sideInput)) / inputLength * speed * delta;
     const nextX = THREE.MathUtils.clamp(player.x + dx, -WORLD_RADIUS + 0.6, WORLD_RADIUS - 0.6);
@@ -514,14 +666,21 @@ function updatePlayer(delta) {
     if (!collidesAt(player.x, player.y, nextZ)) player.z = nextZ;
   }
 
-  player.velocityY -= 22 * delta;
-  const nextY = player.y + player.velocityY * delta;
-  if (collidesAt(player.x, nextY, player.z)) {
-    if (player.velocityY < 0) player.onGround = true;
+  if (playerFlying) {
+    const vertical = (actionDown("jump") ? 1 : 0) - (actionDown("descend") ? 1 : 0);
+    player.y += vertical * 7.5 * delta;
     player.velocityY = 0;
-  } else {
-    player.y = nextY;
     player.onGround = false;
+  } else {
+    player.velocityY -= 22 * delta;
+    const nextY = player.y + player.velocityY * delta;
+    if (collidesAt(player.x, nextY, player.z)) {
+      if (player.velocityY < 0) player.onGround = true;
+      player.velocityY = 0;
+    } else {
+      player.y = nextY;
+      player.onGround = false;
+    }
   }
 
   if (player.y < -12) {
@@ -616,6 +775,8 @@ function mineBlock() {
   else removedBlocks.add(cellKey);
 
   rebuildWorldMeshes();
+  profileStats.mined += 1;
+  saveProfileStats();
   saveWorld();
   showToast("Mined " + BLOCK_INFO[minedType].name);
 }
@@ -656,6 +817,8 @@ function placeBlock() {
   placedBlocks.set(cellKey, type);
   removedBlocks.delete(cellKey);
   rebuildWorldMeshes();
+  profileStats.placed += 1;
+  saveProfileStats();
   saveWorld();
   showToast("Placed " + BLOCK_INFO[type].name);
 }
@@ -702,41 +865,6 @@ function buildHotbar() {
   selectSlot(0);
 }
 
-function showScreen(heading, description, buttonLabel, note) {
-  $("start-screen").classList.add("visible");
-  $("start-screen").querySelector("h1").innerHTML = heading;
-  $("start-screen").querySelector(".screen-description").textContent = description;
-  $("start-button").innerHTML = buttonLabel + ' <span>→</span>';
-  $("screen-note").textContent = note;
-}
-
-function hideScreen() {
-  $("start-screen").classList.remove("visible");
-}
-
-function requestPlay() {
-  hasStarted = true;
-  if (renderer.domElement.requestPointerLock) {
-    renderer.domElement.requestPointerLock();
-  } else {
-    hideScreen();
-    showToast("Pointer lock is not available in this browser");
-  }
-}
-
-function createNewWorld() {
-  const confirmed = window.confirm("Generate a new world? Your current local world save will be replaced.");
-  if (!confirmed) return;
-
-  worldSeed = makeSeed();
-  removedBlocks = new Set();
-  placedBlocks = new Map();
-  generateWorld(worldSeed, null);
-  saveWorld();
-  showToast("A new world has been generated");
-  hasStarted = true;
-  if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
-}
 
 function updatePositionLabel() {
   $("position-text").textContent =
@@ -753,8 +881,44 @@ worldSeed = loadedSave && Number.isFinite(loadedSave.seed) ? loadedSave.seed : m
 generateWorld(worldSeed, loadedSave);
 buildHotbar();
 
-$("start-button").addEventListener("click", requestPlay);
-$("new-world-button").addEventListener("click", createNewWorld);
+showMenuPage("main");
+persistSettings();
+renderControlButtons();
+renderProfileStats();
+
+document.querySelectorAll("[data-open-page]").forEach(button => {
+  button.addEventListener("click", () => showMenuPage(button.dataset.openPage));
+});
+document.querySelectorAll("[data-main-menu]").forEach(button => {
+  button.addEventListener("click", () => showMenuPage("main"));
+});
+document.querySelectorAll("[data-start-world], [data-resume]").forEach(button => {
+  button.addEventListener("click", startGame);
+});
+document.querySelectorAll("[data-new-world]").forEach(button => {
+  button.addEventListener("click", createNewWorld);
+});
+document.querySelectorAll("[data-save-world]").forEach(button => {
+  button.addEventListener("click", () => { saveWorld(); showToast("World saved"); });
+});
+document.querySelectorAll("[data-return-main]").forEach(button => {
+  button.addEventListener("click", returnToMainMenu);
+});
+document.querySelectorAll("[data-bind]").forEach(button => button.addEventListener("click", handleBindClick));
+$("reset-controls").addEventListener("click", () => {
+  controls = { ...DEFAULT_CONTROLS };
+  persistControls();
+  $("bind-status").textContent = "Default controls restored.";
+});
+for (const [id, setting] of [
+  ["setting-fov","fov"], ["setting-sensitivity","sensitivity"],
+  ["setting-distance","distance"], ["setting-volume","volume"]
+]) {
+  $(id).addEventListener("input", event => {
+    gameSettings[setting] = Number(event.target.value);
+    persistSettings();
+  });
+}
 
 document.addEventListener("pointerlockchange", () => {
   isLocked = document.pointerLockElement === renderer.domElement;
@@ -762,10 +926,16 @@ document.addEventListener("pointerlockchange", () => {
     hideScreen();
     if (firstPersonRig) firstPersonRig.visible = true;
     keys.clear();
-  } else if (hasStarted) {
+  } else {
     if (firstPersonRig) firstPersonRig.visible = false;
     keys.clear();
-    showScreen("GAME <span>PAUSED</span>", "Your world is saved automatically. Jump back in whenever you're ready.", "RESUME GAME", "Press ESC to release the mouse. Your block edits are saved in this browser.");
+    if (returningToMain) {
+      returningToMain = false;
+      showMenuPage("main");
+    } else if (hasStarted) {
+      saveWorld();
+      showMenuPage("pause");
+    }
   }
 });
 
@@ -775,29 +945,51 @@ document.addEventListener("pointerlockerror", () => {
 
 document.addEventListener("mousemove", (event) => {
   if (!isLocked) return;
-  const sensitivity = 0.00225;
+  const sensitivity = 0.00225 * (Number(gameSettings.sensitivity) / 100);
   player.yaw -= event.movementX * sensitivity;
   player.pitch -= event.movementY * sensitivity;
   player.pitch = THREE.MathUtils.clamp(player.pitch, -1.52, 1.52);
 });
 
 document.addEventListener("keydown", (event) => {
+  if (rebindingAction) {
+    if (applyRebind(event)) event.preventDefault();
+    return;
+  }
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
+
+  if (!isLocked) {
+    if (event.code === "Escape" && $("start-screen").dataset.page !== "main") showMenuPage("main");
+    return;
+  }
+
   if (event.code.startsWith("Digit")) {
     const digit = Number(event.code.slice(5));
     if (digit >= 1 && digit <= HOTBAR_BLOCKS.length) selectSlot(digit - 1);
   }
-  if (event.code === "KeyR" && isLocked) {
+  if (event.code === controls.respawn && !event.repeat) {
     respawnPlayer();
     showToast("Returned to spawn");
   }
-  if (event.code === "Space" && isLocked && player.onGround && !event.repeat) {
-    player.velocityY = 8.4;
-    player.onGround = false;
+  if (event.code === controls.jump && !event.repeat) {
+    if (playerFlying) {
+      keys.add(event.code);
+    } else if (player.onGround) {
+      player.velocityY = 8.4;
+      player.onGround = false;
+    }
   }
-  if (event.code === "KeyP" && isLocked) {
+  if (event.code === controls.fly && !event.repeat) {
+    playerFlying = !playerFlying;
+    player.velocityY = 0;
+    showToast(playerFlying ? "Creative flight enabled" : "Creative flight disabled");
+  }
+  if (event.code === controls.save && !event.repeat) {
     saveWorld();
     showToast("World saved");
+  }
+  if (event.code === controls.inventory && !event.repeat) {
+    showToast("Creative inventory is coming in a future update");
   }
   keys.add(event.code);
 });
@@ -806,12 +998,15 @@ document.addEventListener("keyup", (event) => keys.delete(event.code));
 window.addEventListener("blur", () => keys.clear());
 
 renderer.domElement.addEventListener("mousedown", (event) => {
-  if (!isLocked) {
-    if (hasStarted && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
-    return;
-  }
+  if (!isLocked) return;
   if (event.button === 0) mineTarget();
   if (event.button === 2) placeBlock();
+  if (event.button === 1 && targetBlock) {
+    const type = world.get(key3(targetBlock.hit.x, targetBlock.hit.y, targetBlock.hit.z));
+    const slot = HOTBAR_BLOCKS.indexOf(type);
+    if (slot >= 0) selectSlot(slot);
+    else showToast(BLOCK_INFO[type]?.name || "Block selected");
+  }
 });
 
 renderer.domElement.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -820,6 +1015,16 @@ window.addEventListener("wheel", (event) => {
   if (!isLocked) return;
   selectSlot(selectedSlot + (event.deltaY > 0 ? 1 : -1));
 }, { passive: true });
+
+document.addEventListener("contextmenu", event => {
+  if (isLocked) event.preventDefault();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    keys.clear();
+    if (isLocked) saveWorld();
+  }
+});
 
 window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
