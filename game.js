@@ -91,6 +91,7 @@ let firstPersonRig = null;
 let heldBlockMesh = null;
 let heldBobTime = 0;
 let returningToMain = false;
+let menuReturnPage = "main";
 let rebindingAction = null;
 let playerFlying = false;
 let sessionWorldStarted = false;
@@ -171,6 +172,14 @@ function persistSettings() {
 }
 function showMenuPage(page) {
   const screen = $("start-screen");
+  const currentPage = screen.dataset.page || "main";
+  if (page === "settings" || page === "controls") {
+    if (currentPage !== "settings" && currentPage !== "controls") menuReturnPage = currentPage;
+  } else if (page === "main") {
+    menuReturnPage = "main";
+  } else {
+    menuReturnPage = page;
+  }
   screen.classList.add("visible");
   screen.dataset.page = page;
   document.querySelectorAll(".menu-page").forEach(panel => panel.classList.toggle("visible", panel.id === "page-" + page));
@@ -643,6 +652,11 @@ function collidesAt(x, y, z) {
 }
 
 function updateCamera() {
+  if (!isLocked && !hasStarted) {
+    camera.position.set(22, 20, 27);
+    camera.lookAt(0, 6, 0);
+    return;
+  }
   camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, "YXZ");
 }
@@ -891,6 +905,12 @@ document.querySelectorAll("[data-open-page]").forEach(button => {
 });
 document.querySelectorAll("[data-main-menu]").forEach(button => {
   button.addEventListener("click", () => showMenuPage("main"));
+});
+document.querySelectorAll("[data-back-menu]").forEach(button => {
+  button.addEventListener("click", () => showMenuPage(menuReturnPage));
+});
+document.querySelectorAll("[data-quit-game]").forEach(button => {
+  button.addEventListener("click", () => showToast("MineBuild is running in your browser. Close this tab to exit."));
 });
 document.querySelectorAll("[data-start-world], [data-resume]").forEach(button => {
   button.addEventListener("click", startGame);
