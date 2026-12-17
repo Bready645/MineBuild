@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101820">
-  <meta name="description" content="MineBuild — a browser-based voxel sandbox. Explore a generated world, mine blocks, and build something of your own.">
-  <title>MineBuild — Voxel Sandbox</title>
+  <meta name="theme-color" content="#17251d">
+  <meta name="description" content="MineBuild — build, explore and create in an original voxel sandbox.">
+  <title>MineBuild — Build. Explore. Survive.</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
   <script type="importmap">
     {
@@ -23,7 +24,7 @@
       <div class="hud-top">
         <div class="hud-card world-info">
           <div class="brand"><span class="brand-mark"></span><span>MINEBUILD</span></div>
-          <div id="seed-text" class="muted">World seed —</div>
+          <div id="seed-text" class="muted">WORLD SEED —</div>
           <div id="position-text" class="muted">X 0 · Y 0 · Z 0</div>
         </div>
         <div class="hud-card save-info">
@@ -35,45 +36,170 @@
       <div id="crosshair" aria-hidden="true"><span></span><i></i></div>
       <div id="target-label" class="target-label">CREATIVE MODE</div>
 
+      <div id="toast" role="status" aria-live="polite"></div>
       <div class="hud-bottom">
         <div class="mode-label">MINEBUILD <span>·</span> CREATIVE</div>
         <div id="hotbar" class="hotbar" aria-label="Block hotbar"></div>
-        <div class="bottom-hint">1–9 SELECT <span>·</span> WHEEL TO SCROLL</div>
+        <div class="bottom-hint">1–9 SELECT <span>·</span> WHEEL TO SCROLL <span>·</span> E INVENTORY</div>
       </div>
     </section>
 
-    <div id="toast" role="status" aria-live="polite"></div>
-
-    <section id="start-screen" class="screen visible">
-      <div class="screen-panel">
-        <div class="eyebrow"><span class="eyebrow-line"></span> VOXEL SANDBOX · WORLD UPDATE</div>
-        <h1>MINE<span>BUILD</span></h1>
-        <p class="screen-description">Explore a block-built world. Break, place, and make it yours.</p>
-
-        <div class="feature-row">
-          <div class="feature"><span class="feature-icon">▦</span><span>GENERATED WORLD</span></div>
-          <div class="feature"><span class="feature-icon">⌖</span><span>FIRST-PERSON</span></div>
-          <div class="feature"><span class="feature-icon">◆</span><span>AUTO-SAVE</span></div>
+    <section id="start-screen" class="screen visible" data-page="main" aria-label="MineBuild menu">
+      <header class="menu-header">
+        <div class="menu-logo">
+          <div class="logo-cube" aria-hidden="true"><span></span></div>
+          <div>
+            <div class="logo-word">MINEBUILD</div>
+            <div class="logo-tagline">BUILD <i>•</i> EXPLORE <i>•</i> SURVIVE <i>•</i> CREATE</div>
+          </div>
         </div>
-
-        <div class="controls-grid">
-          <div class="control-item"><kbd>W A S D</kbd><span>MOVE</span></div>
-          <div class="control-item"><kbd>MOUSE</kbd><span>LOOK</span></div>
-          <div class="control-item"><kbd>SPACE</kbd><span>JUMP</span></div>
-          <div class="control-item"><kbd>SHIFT</kbd><span>SPRINT</span></div>
-          <div class="control-item"><kbd>LEFT CLICK</kbd><span>MINE</span></div>
-          <div class="control-item"><kbd>RIGHT CLICK</kbd><span>PLACE</span></div>
+        <div class="profile-card">
+          <div class="profile-avatar">MB</div>
+          <div class="profile-copy"><strong>LOCAL BUILDER</strong><span>Singleplayer profile</span></div>
+          <span class="profile-status">● ONLINE</span>
         </div>
+      </header>
 
-        <div class="screen-actions">
-          <button id="start-button" class="primary-button" type="button">START EXPLORING <span>→</span></button>
-          <button id="new-world-button" class="secondary-button" type="button">GENERATE NEW WORLD</button>
-        </div>
-        <div id="screen-note" class="screen-note">Press ESC at any time to pause and release the mouse.</div>
+      <div class="menu-layout">
+        <nav class="main-nav" aria-label="Main menu">
+          <div class="nav-caption">MINEBUILD MENU</div>
+          <button class="nav-button nav-primary" data-open-page="singleplayer"><span class="nav-icon">▣</span><span>Singleplayer</span><b>›</b></button>
+          <button class="nav-button" data-open-page="multiplayer"><span class="nav-icon">◎</span><span>Multiplayer</span><b>›</b></button>
+          <button class="nav-button" data-open-page="lan"><span class="nav-icon">⌘</span><span>LAN World</span><b>›</b></button>
+          <button class="nav-button" data-open-page="settings"><span class="nav-icon">⚙</span><span>Settings</span><b>›</b></button>
+          <button class="nav-button" data-open-page="controls"><span class="nav-icon">⌨</span><span>Controls</span><b>›</b></button>
+          <button class="nav-button" data-open-page="achievements"><span class="nav-icon">★</span><span>Achievements</span><b>›</b></button>
+          <button class="nav-button" data-open-page="marketplace"><span class="nav-icon">▤</span><span>Marketplace</span><b>›</b></button>
+          <button class="nav-button" data-open-page="mods"><span class="nav-icon">✣</span><span>Mods & Packs</span><b>›</b></button>
+          <div class="nav-foot"><span class="status-square"></span> MINEBUILD WEB EDITION</div>
+        </nav>
+
+        <section class="menu-center">
+          <div class="menu-page visible" id="page-main">
+            <div class="welcome-card">
+              <div class="welcome-eyebrow">YOUR WORLD IS WAITING</div>
+              <h1>Make it<br><em>your own.</em></h1>
+              <p>Explore wild terrain, discover rare blocks, build incredible things and shape your own little world.</p>
+              <button class="hero-button" data-open-page="singleplayer">PLAY MINEBUILD <span>→</span></button>
+              <div class="quick-features"><span>▦ 12+ BLOCK TYPES</span><span>◈ PROCEDURAL WORLDS</span><span>◇ AUTO-SAVE</span></div>
+            </div>
+            <div class="small-panels">
+              <article class="small-panel"><span class="panel-mark">✦</span><div><strong>CREATE</strong><span>Build without limits in Creative mode.</span></div></article>
+              <article class="small-panel"><span class="panel-mark">⌁</span><div><strong>DISCOVER</strong><span>Explore caves, ores and new landscapes.</span></div></article>
+            </div>
+          </div>
+
+          <div class="menu-page" id="page-singleplayer">
+            <div class="page-heading"><span>WORLD SELECT</span><h2>Singleplayer</h2><p>Your world is saved in this browser.</p></div>
+            <div class="world-card">
+              <div class="world-preview">🌳</div>
+              <div class="world-details"><strong>My MineBuild World</strong><span id="menu-seed">World seed —</span><span>Creative · Local save</span></div>
+              <span class="world-badge">SAVED</span>
+            </div>
+            <div class="page-actions">
+              <button class="hero-button" data-start-world>PLAY SELECTED WORLD <span>→</span></button>
+              <button class="menu-action" data-new-world>＋ CREATE NEW WORLD</button>
+              <button class="menu-action quiet" data-main-menu>← BACK</button>
+            </div>
+          </div>
+
+          <div class="menu-page" id="page-multiplayer">
+            <div class="page-heading"><span>PLAY TOGETHER</span><h2>Multiplayer</h2><p>Online worlds are part of the MineBuild roadmap.</p></div>
+            <div class="notice-card"><strong>COMING SOON</strong><p>Player accounts, public servers, friends, invitations and multiplayer world sync are planned for a future update.</p></div>
+            <button class="menu-action quiet" data-main-menu>← BACK TO MENU</button>
+          </div>
+
+          <div class="menu-page" id="page-lan">
+            <div class="page-heading"><span>LOCAL NETWORK</span><h2>LAN World</h2><p>Local network multiplayer is not connected yet.</p></div>
+            <div class="notice-card"><strong>LAN SUPPORT PLANNED</strong><p>This page is reserved for hosting and joining worlds on the same network. Your current singleplayer save remains local to this browser.</p></div>
+            <button class="menu-action quiet" data-main-menu>← BACK TO MENU</button>
+          </div>
+
+          <div class="menu-page" id="page-settings">
+            <div class="page-heading"><span>PERSONALISE YOUR GAME</span><h2>Settings</h2><p>Adjust the way MineBuild looks and feels.</p></div>
+            <div class="setting-row"><label for="setting-fov">Field of view <output id="fov-value">76°</output></label><input id="setting-fov" type="range" min="55" max="105" value="76"></div>
+            <div class="setting-row"><label for="setting-sensitivity">Mouse sensitivity <output id="sensitivity-value">100%</output></label><input id="setting-sensitivity" type="range" min="25" max="200" value="100"></div>
+            <div class="setting-row"><label for="setting-distance">View distance <output id="distance-value">105</output></label><input id="setting-distance" type="range" min="55" max="150" value="105"></div>
+            <div class="setting-row"><label for="setting-volume">Interface volume <output id="volume-value">70%</output></label><input id="setting-volume" type="range" min="0" max="100" value="70"></div>
+            <div class="page-actions"><button class="menu-action" data-open-page="controls">⌨ CONFIGURE CONTROLS</button><button class="menu-action quiet" data-main-menu>← BACK</button></div>
+          </div>
+
+          <div class="menu-page" id="page-controls">
+            <div class="page-heading"><span>KEYBOARD & MOUSE</span><h2>Controls</h2><p>Select a key, then press its replacement.</p></div>
+            <div class="bind-grid">
+              <button class="bind-row" data-bind="forward"><span>Move forward</span><kbd>W</kbd></button>
+              <button class="bind-row" data-bind="back"><span>Move backward</span><kbd>S</kbd></button>
+              <button class="bind-row" data-bind="left"><span>Move left</span><kbd>A</kbd></button>
+              <button class="bind-row" data-bind="right"><span>Move right</span><kbd>D</kbd></button>
+              <button class="bind-row" data-bind="jump"><span>Jump / fly up</span><kbd>SPACE</kbd></button>
+              <button class="bind-row" data-bind="sprint"><span>Sprint</span><kbd>SHIFT</kbd></button>
+              <button class="bind-row" data-bind="descend"><span>Fly down</span><kbd>CTRL</kbd></button>
+              <button class="bind-row" data-bind="fly"><span>Toggle flight</span><kbd>F</kbd></button>
+              <button class="bind-row" data-bind="inventory"><span>Inventory</span><kbd>E</kbd></button>
+              <button class="bind-row" data-bind="save"><span>Save world</span><kbd>P</kbd></button>
+              <button class="bind-row" data-bind="respawn"><span>Return to spawn</span><kbd>R</kbd></button>
+            </div>
+            <div id="bind-status" class="bind-status">Click a key to change it. Escape cancels rebinding.</div>
+            <div class="page-actions"><button class="menu-action" id="reset-controls">↺ RESET DEFAULTS</button><button class="menu-action quiet" data-main-menu>← BACK</button></div>
+          </div>
+
+          <div class="menu-page" id="page-achievements">
+            <div class="page-heading"><span>YOUR PROGRESS</span><h2>Achievements</h2><p>Milestones from this browser's saved profile.</p></div>
+            <div class="achievement-grid">
+              <div class="achievement-card"><b>▦</b><strong>First Break</strong><span>Mine your first block</span><small id="stat-mined">0 blocks mined</small></div>
+              <div class="achievement-card"><b>▣</b><strong>Builder</strong><span>Place your first block</span><small id="stat-placed">0 blocks placed</small></div>
+              <div class="achievement-card"><b>🌍</b><strong>Explorer</strong><span>Start exploring your world</span><small id="stat-worlds">1 world created</small></div>
+              <div class="achievement-card"><b>✦</b><strong>Architect</strong><span>Place 100 blocks</span><small id="stat-architect">Locked</small></div>
+            </div>
+            <button class="menu-action quiet" data-main-menu>← BACK TO MENU</button>
+          </div>
+
+          <div class="menu-page" id="page-marketplace">
+            <div class="page-heading"><span>COMMUNITY CREATIONS</span><h2>Marketplace</h2><p>Discover worlds, texture packs and creations.</p></div>
+            <div class="notice-card"><strong>MARKETPLACE IN DEVELOPMENT</strong><p>The future marketplace will feature community-made maps, skins, texture packs and downloadable worlds. Nothing is for sale in this prototype.</p></div>
+            <button class="menu-action quiet" data-main-menu>← BACK</button>
+          </div>
+
+          <div class="menu-page" id="page-mods">
+            <div class="page-heading"><span>MAKE MINEBUILD YOURS</span><h2>Mods & Packs</h2><p>Customisation tools are planned for a later build.</p></div>
+            <div class="notice-card"><strong>MOD SUPPORT ROADMAP</strong><p>Planned additions include resource packs, custom blocks, world presets and a safe mod-loading system. This web build does not load third-party code yet.</p></div>
+            <button class="menu-action quiet" data-main-menu>← BACK</button>
+          </div>
+
+          <div class="menu-page" id="page-pause">
+            <div class="page-heading"><span>WORLD PAUSED</span><h2>Game Menu</h2><p>Your local changes are saved automatically.</p></div>
+            <div class="pause-actions">
+              <button class="hero-button" data-resume>BACK TO GAME <span>→</span></button>
+              <button class="menu-action" data-open-page="settings">SETTINGS</button>
+              <button class="menu-action" data-open-page="controls">CONTROLS</button>
+              <button class="menu-action" data-save-world>SAVE WORLD NOW</button>
+              <button class="menu-action quiet" data-return-main>RETURN TO MAIN MENU</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="menu-right">
+          <div class="profile-stats">
+            <div class="profile-stat"><span>✦</span><div><strong>CREATIVE MODE</strong><small>Unlimited blocks</small></div></div>
+            <div class="profile-stat"><span>⌂</span><div><strong id="right-seed">WORLD READY</strong><small>Saved on this device</small></div></div>
+          </div>
+          <article class="news-card">
+            <div class="news-top"><span class="news-icon">▣</span><div><small>LATEST UPDATE</small><strong>MineBuild: New Horizons</strong></div></div>
+            <ul><li>New original pixel textures</li><li>More building blocks and ores</li><li>Expanded world and voxel clouds</li><li>New menus and control settings</li></ul>
+            <div class="news-art"><span>BUILD · EXPLORE · CREATE</span></div>
+            <div class="news-version">MINEBUILD WEB EDITION · 0.2</div>
+          </article>
+          <div class="community-card"><span class="community-icon">✉</span><div><strong>MAKE SOMETHING GREAT</strong><small>Build a world worth sharing.</small></div></div>
+        </aside>
       </div>
+
+      <footer class="menu-footer">
+        <div><span class="footer-mark"></span> MINEBUILD <span class="footer-divider">/</span> WEB EDITION</div>
+        <div class="footer-links"><span>WASD MOVE</span><span>SPACE JUMP</span><span>ESC PAUSE</span></div>
+        <div>VERSION 0.2.0</div>
+      </footer>
     </section>
   </main>
-
   <script type="module" src="./game.js"></script>
 </body>
 </html>
