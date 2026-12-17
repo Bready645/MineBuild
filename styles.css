@@ -80,3 +80,66 @@ kbd { min-width: 80px; padding: 6px 7px; text-align: center; color: #e6ece7; bac
   .control-item { gap: 6px; }
   .control-item span { font-size: 7px; }
 }
+
+
+/* Milestone 02 visual pass: crisp, pixel-inspired voxel-game presentation. */
+.hud-card { border-radius: 3px; backdrop-filter: blur(5px); box-shadow: 0 2px 0 rgba(0,0,0,.24); }
+.world-info { border: 2px solid rgba(22,28,25,.72); background: rgba(31,39,34,.82); }
+.brand { letter-spacing: .12em; }
+.brand-mark { transform: none; border-radius: 1px; }
+.save-info { border: 2px solid rgba(22,28,25,.72); border-radius: 3px; background: rgba(31,39,34,.82); }
+#crosshair { width: 13px; height: 13px; filter: drop-shadow(1px 1px 0 #202020); }
+#crosshair span { width: 2px; height: 13px; left: 5px; }
+#crosshair i { width: 13px; height: 2px; top: 5px; }
+.target-label { top: calc(50% + 20px); padding: 3px 6px; color: #fff; background: rgba(22,25,23,.55); font-size: 9px; letter-spacing: .12em; }
+.hud-bottom { bottom: 18px; gap: 6px; }
+.mode-label { display: none; }
+.hotbar {
+  gap: 2px;
+  padding: 4px;
+  border: 2px solid rgba(22,22,22,.82);
+  border-radius: 3px;
+  background: rgba(44,44,44,.9);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 3px 0 rgba(0,0,0,.24);
+}
+.hotbar-slot {
+  width: 46px;
+  height: 46px;
+  border: 2px solid #484848;
+  border-radius: 1px;
+  background: #777;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.2), inset -2px -2px 0 rgba(0,0,0,.22);
+}
+.hotbar-slot.selected {
+  z-index: 1;
+  transform: translateY(-2px) scale(1.07);
+  border: 2px solid #f5f5f5;
+  background: #858585;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.18), 0 0 0 1px #222;
+}
+.slot-number { left: 3px; top: 2px; color: rgba(255,255,255,.9); font-size: 9px; text-shadow: 1px 1px #222; }
+.block-swatch {
+  width: 27px;
+  height: 27px;
+  border: 1px solid rgba(0,0,0,.35);
+  border-radius: 0;
+  box-shadow: inset -4px -4px rgba(0,0,0,.16), inset 3px 3px rgba(255,255,255,.17);
+  image-rendering: pixelated;
+}
+.slot-count { position: absolute; right: 3px; bottom: 1px; color: white; font-size: 10px; line-height: 1; font-weight: 900; text-shadow: 1px 1px #222, -1px -1px #222; }
+.slot-name { display: none; }
+.bottom-hint { font-size: 8px; letter-spacing: .15em; }
+.screen { background: rgba(12,17,15,.48); backdrop-filter: blur(2px); }
+.screen-panel { border-radius: 3px; border: 2px solid rgba(10,14,12,.92); box-shadow: 0 5px 0 rgba(0,0,0,.24); }
+.feature { border-radius: 2px; }
+kbd, .primary-button, .secondary-button { border-radius: 2px; }
+.primary-button { background: #7eaa54; border-color: #a9d77d; color: #15200f; }
+.primary-button:hover { background: #91bd64; }
+.secondary-button { border-radius: 2px; }
+#toast { border-radius: 2px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+@media (max-width: 560px) {
+  .hotbar { gap: 1px; padding: 3px; }
+  .hotbar-slot { width: min(10vw, 40px); height: min(10vw, 40px); }
+  .block-swatch { width: 22px; height: 22px; }
+  .hud-bottom { bottom: 12px; }
+}
