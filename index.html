@@ -71,6 +71,7 @@
           <button class="nav-button" data-open-page="achievements"><span class="nav-icon">★</span><span>Achievements</span><b>›</b></button>
           <button class="nav-button" data-open-page="marketplace"><span class="nav-icon">▤</span><span>Marketplace</span><b>›</b></button>
           <button class="nav-button" data-open-page="mods"><span class="nav-icon">✣</span><span>Mods & Packs</span><b>›</b></button>
+          <button class="nav-button" data-quit-game><span class="nav-icon">⇥</span><span>Quit Game</span><b>›</b></button>
           <div class="nav-foot"><span class="status-square"></span> MINEBUILD WEB EDITION</div>
         </nav>
 
@@ -120,8 +121,8 @@
             <div class="setting-row"><label for="setting-fov">Field of view <output id="fov-value">76°</output></label><input id="setting-fov" type="range" min="55" max="105" value="76"></div>
             <div class="setting-row"><label for="setting-sensitivity">Mouse sensitivity <output id="sensitivity-value">100%</output></label><input id="setting-sensitivity" type="range" min="25" max="200" value="100"></div>
             <div class="setting-row"><label for="setting-distance">View distance <output id="distance-value">105</output></label><input id="setting-distance" type="range" min="55" max="150" value="105"></div>
-            <div class="setting-row"><label for="setting-volume">Interface volume <output id="volume-value">70%</output></label><input id="setting-volume" type="range" min="0" max="100" value="70"></div>
-            <div class="page-actions"><button class="menu-action" data-open-page="controls">⌨ CONFIGURE CONTROLS</button><button class="menu-action quiet" data-main-menu>← BACK</button></div>
+            <div class="setting-row"><label for="setting-volume">Sound volume <output id="volume-value">70%</output></label><input id="setting-volume" type="range" min="0" max="100" value="70"></div>
+            <div class="page-actions"><button class="menu-action" data-open-page="controls">⌨ CONFIGURE CONTROLS</button><button class="menu-action quiet" data-back-menu>← BACK</button></div>
           </div>
 
           <div class="menu-page" id="page-controls">
@@ -140,7 +141,7 @@
               <button class="bind-row" data-bind="respawn"><span>Return to spawn</span><kbd>R</kbd></button>
             </div>
             <div id="bind-status" class="bind-status">Click a key to change it. Escape cancels rebinding.</div>
-            <div class="page-actions"><button class="menu-action" id="reset-controls">↺ RESET DEFAULTS</button><button class="menu-action quiet" data-main-menu>← BACK</button></div>
+            <div class="page-actions"><button class="menu-action" id="reset-controls">↺ RESET DEFAULTS</button><button class="menu-action quiet" data-back-menu>← BACK</button></div>
           </div>
 
           <div class="menu-page" id="page-achievements">
